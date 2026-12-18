@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midnight Dream 🌙</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: Georgia, serif;
+    color: white;
+    background: radial-gradient(
+        ellipse at 50% 110%,
+        #1b3155,
+        #101a35 45%,
+        #070b1b 85%
+    );
+}
+
+#sky, #snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#sky { z-index: 1; }
+#snow { z-index: 5; opacity: 0; transition: opacity 2s; }
+
+.intro {
+    position: relative;
+    z-index: 4;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 25px;
+    transition: 1.5s;
+}
+
+.eyebrow {
+    font: 11px Arial, sans-serif;
+    letter-spacing: 6px;
+    color: #9eafd2;
+    margin-bottom: 28px;
+}
+
+h1 {
+    font-size: clamp(35px, 6vw, 68px);
+    font-weight: normal;
+    line-height: 1.2;
+    text-shadow: 0 0 35px #9abaff55;
+    margin-bottom: 25px;
+}
+
+.subtitle {
+    max-width: 520px;
+    color: #b9c5dc;
+    font-size: 17px;
+    line-height: 1.8;
+    margin-bottom: 38px;
+}
+
+button {
+    padding: 16px 38px;
+    border-radius: 50px;
+    border: 1px solid #d9e5ff70;
+    background: #ffffff12;
+    color: white;
+    font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: .4s;
+}
+
+button:hover {
+    background: #ffffff30;
+    transform: translateY(-4px);
+    box-shadow: 0 0 35px #a8c7ff55;
+}
+
+.hint {
+    margin-top: 22px;
+    font: 10px Arial;
+    letter-spacing: 2px;
+    color: #7586a8;
+}
+
+/* Ночное небо */
+
+.moon {
+    position: fixed;
+    top: 13%;
+    left: 50%;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    transform: translate(-50%, -30px) scale(.7);
+    opacity: 0;
+    background: radial-gradient(
+        circle at 35% 30%,
+        #ffffff,
+        #f4f4ec 35%,
+        #cbd8ee 75%,
+        #9eacc7
+    );
+    box-shadow:
+        0 0 40px #dce8ff,
+        0 0 100px #a9caff88,
+        0 0 180px #8fb4ff44;
+    transition: 3s;
+    z-index: 3;
+}
+
+body.awake .moon {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.final-message {
+    position: fixed;
+    z-index: 4;
+    bottom: 12%;
+    width: 100%;
+    text-align: center;
+    padding: 20px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: 2s 2s;
+}
+
+.final-message p {
+    font-size: clamp(20px, 3vw, 30px);
+    color: #e8efff;
+    text-shadow: 0 0 25px #a8caff;
+    margin-bottom: 15px;
+}
+
+.final-message span {
+    font: 11px Arial;
+    letter-spacing: 4px;
+    color: #91a5c9;
+}
+
+body.awake .final-message {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+body.awake .intro {
+    opacity: 0;
+    transform: translateY(20px);
+    pointer-events: none;
+}
+
+body.awake #snow {
+    opacity: 1;
+}
+
+body.awake #again {
+    opacity: .7;
+    pointer-events: auto;
+}
+
+#again {
+    position: fixed;
+    z-index: 10;
+    right: 20px;
+    top: 20px;
+    padding: 10px 18px;
+    font-size: 10px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media(max-width: 600px) {
+    .moon {
+        width: 145px;
+        height: 145px;
+        top: 17%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="snow"></canvas>
+
+<div class="intro">
+    <div class="eyebrow">A LITTLE MOMENT OF WONDER</div>
+
+    <h1>
+        Иногда магия<br>
+        начинается с одного нажатия…
+    </h1>
+
+    <p class="subtitle">
+        Остановись на мгновение.
+        В этой ночи для тебя приготовлено
+        кое-что красивое.
+    </p>
+
+    <button id="start">Нажми ✦</button>
+
+    <div class="hint">
+        И позволь ночи рассказать свою историю
+    </div>
+</div>
+
+<div class="moon"></div>
+
+<div class="final-message">
+    <p>Даже самая тёмная ночь полна света.</p>
+    <span>MAKE A WISH · FOLLOW THE STARS</span>
+</div>
+
+<button id="again">Сначала ↺</button>
+
+<script>
+const canvas = document.getElementById("sky");
+const ctx = canvas.getContext("2d");
+
+const snowCanvas = document.getElementById("snow");
+const sctx = snowCanvas.getContext("2d");
+
+let w, h, stars = [], meteors = [], flakes = [];
+let started = false;
+let lastMeteor = 0;
+
+const random = (min, max) =>
+    Math.random() * (max - min) + min;
+
+function resize() {
+    w = innerWidth;
+    h = innerHeight;
+
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+
+    [canvas, snowCanvas].forEach(c => {
+        c.width = w * dpr;
+        c.height = h * dpr;
+        c.style.width = w + "px";
+        c.style.height = h + "px";
+    });
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    stars = Array.from(
+        { length: Math.floor(w * h / 1700) },
+        () => ({
+            x: random(0, w),
+            y: random(0, h),
+            r: random(.4, 1.5),
+            a: random(.2, .9),
+            p: random(0, 6.28),
+            speed: random(.4, 1.5)
+        })
+    );
+
+    flakes = Array.from(
+        { length: 110 },
+        () => ({
+            x: random(0, w),
+            y: random(0, h),
+            r: random(.7, 2),
+            v: random(.25, .9),
+            drift: random(-.35, .35),
+            a: random(.25, .8)
+        })
+    );
+}
+
+function createMeteor() {
+    const fromLeft = Math.random() > .5;
+
+    meteors.push({
+        x: fromLeft ? random(0, w * .75) : random(w * .25, w),
+        y: random(0, h * .48),
+        vx: fromLeft ? random(7, 11) : -random(7, 11),
+        vy: random(3, 5),
+        life: 0,
+        max: random(35, 58),
+        len: random(90, 160)
+    });
+}
+
+function animate(t) {
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Мерцающие звёзды
+
+    stars.forEach(s => {
+        const alpha = s.a * (
+            .65 + .35 * Math.sin(t * .001 * s.speed + s.p)
+        );
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "#eaf2ff";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+
+    // Звездопад
+
+    if (started && t - lastMeteor > random(650, 1350)) {
+        createMeteor();
+        lastMeteor = t;
+    }
+
+    meteors = meteors.filter(m => m.life < m.max);
+
+    meteors.forEach(m => {
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life++;
+
+        const fade = Math.sin(Math.PI * m.life / m.max);
+
+        const gradient = ctx.createLinearGradient(
+            m.x, m.y,
+            m.x - m.vx * m.len / 10,
+            m.y - m.vy * m.len / 10
+        );
+
+        gradient.addColorStop(0, "rgba(255,255,255,.95)");
+        gradient.addColorStop(1, "rgba(160,196,255,0)");
+
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = fade;
+
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(
+            m.x - m.vx * m.len / 10,
+            m.y - m.vy * m.len / 10
+        );
+        ctx.stroke();
+
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+
+    // Снег
+
+    sctx.clearRect(0, 0, w, h);
+
+    if (started) {
+        flakes.forEach(f => {
+            f.y += f.v;
+            f.x += f.drift + Math.sin(t * .0007 + f.y) * .25;
+
+            if (f.y > h + 5) {
+                f.y = -5;
+                f.x = random(0, w);
+            }
+
+            if (f.x > w + 5) f.x = -5;
+            if (f.x < -5) f.x = w + 5;
+
+            sctx.globalAlpha = f.a;
+            sctx.fillStyle = "#eef5ff";
+
+            sctx.beginPath();
+            sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            sctx.fill();
+        });
+    }
+
+    sctx.globalAlpha = 1;
+
+    requestAnimationFrame(animate);
+}
+
+// Запуск ночной сцены
+
+document.getElementById("start").addEventListener("click", () => {
+    if (started) return;
+
+    started = true;
+    document.body.classList.add("awake");
+    lastMeteor = performance.now() - 900;
+});
+
+// Возврат к началу
+
+document.getElementById("again").addEventListener("click", () => {
+    started = false;
+    meteors = [];
+    document.body.classList.remove("awake");
+});
+
+window.addEventListener("resize", resize);
+
+resize();
+requestAnimationFrame(animate);
+</script>
+
+</body>
+</html>
